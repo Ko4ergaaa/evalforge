@@ -1,16 +1,18 @@
+import type { LLMProvider } from "../providers/base.js";
 import type {
   Assertion,
   AssertionResult,
   JsonFieldType,
   ProviderResponse,
 } from "../types.js";
+import { evaluateLlmRubric } from "./llm-judge.js";
 
 /**
- * Strips common Markdown JSON code fences before attempting JSON.parse.
+ * Strips Markdown JSON code fences (even if surrounded by brief prose) before JSON.parse.
  */
-function extractJsonCandidate(raw: string): string {
+export function extractJsonCandidate(raw: string): string {
   const trimmed = raw.trim();
-  const fenceMatch = trimmed.match(/^```(?:json)?\s*\r?\n([\s\S]*?)\r?\n```$/i);
+  const fenceMatch = trimmed.match(/```(?:json)?\s*\r?\n([\s\S]*?)\r?\n```/i);
   if (fenceMatch && fenceMatch[1] !== undefined) {
     return fenceMatch[1].trim();
   }
@@ -88,7 +90,15 @@ export function evaluateAssertion(
 
   switch (assertion.type) {
     case "contains": {
-      const needle = String(assertion.value ?? "");
+      if (assertion.value === undefined) {
+        return {
+          type: assertion.type,
+          passed: false,
+          score: 0,
+          message: `Assertion "contains" requires a "value" parameter.`,
+        };
+      }
+      const needle = String(assertion.value);
       const caseSensitive = assertion.caseSensitive ?? false;
       const haystack = caseSensitive ? output : output.toLowerCase();
       const target = caseSensitive ? needle : needle.toLowerCase();
@@ -106,7 +116,15 @@ export function evaluateAssertion(
     }
 
     case "not-contains": {
-      const needle = String(assertion.value ?? "");
+      if (assertion.value === undefined) {
+        return {
+          type: assertion.type,
+          passed: false,
+          score: 0,
+          message: `Assertion "not-contains" requires a "value" parameter.`,
+        };
+      }
+      const needle = String(assertion.value);
       const caseSensitive = assertion.caseSensitive ?? false;
       const haystack = caseSensitive ? output : output.toLowerCase();
       const target = caseSensitive ? needle : needle.toLowerCase();
@@ -140,7 +158,15 @@ export function evaluateAssertion(
     }
 
     case "regex": {
-      const pattern = String(assertion.value ?? "");
+      if (assertion.value === undefined) {
+        return {
+          type: assertion.type,
+          passed: false,
+          score: 0,
+          message: `Assertion "regex" requires a "value" pattern.`,
+        };
+      }
+      const pattern = String(assertion.value);
       const flags = assertion.caseSensitive ? "" : "i";
       try {
         const regex = new RegExp(pattern, flags);
@@ -244,6 +270,14 @@ export function evaluateAssertion(
 
     case "latency-ms": {
       const maxLatency = Number(assertion.value ?? 5000);
+      if (!Number.isFinite(maxLatency) || maxLatency < 0) {
+        return {
+          type: assertion.type,
+          passed: false,
+          score: 0,
+          message: `Invalid latency-ms threshold: ${String(assertion.value)}`,
+        };
+      }
       const passed = response.latencyMs <= maxLatency;
       return {
         type: assertion.type,
@@ -259,6 +293,14 @@ export function evaluateAssertion(
 
     case "cost-usd": {
       const maxCost = Number(assertion.value ?? 0.01);
+      if (!Number.isFinite(maxCost) || maxCost < 0) {
+        return {
+          type: assertion.type,
+          passed: false,
+          score: 0,
+          message: `Invalid cost-usd threshold: ${String(assertion.value)}`,
+        };
+      }
       const passed = response.costUsd <= maxCost;
       return {
         type: assertion.type,
@@ -306,5 +348,34 @@ export function evaluateAssertion(
         actual: similarity.toFixed(2),
       };
     }
+
+    case "llm-rubric": {
+      return {
+        type: assertion.type,
+        passed: false,
+        score: 0,
+        message: "llm-rubric requires async evaluation via evaluateAssertionAsync().",
+      };
+    }
   }
+}
+
+/**
+ * Evaluates an assertion, supporting both synchronous deterministic checks
+ * and async LLM-as-a-Judge (`llm-rubric`) assertions.
+ */
+export async function evaluateAssertionAsync(
+  assertion: Assertion,
+  response: ProviderResponse,
+  context: { renderedPrompt: string; provider: LLMProvider }
+): Promise<AssertionResult> {
+  if (assertion.type === "llm-rubric") {
+    return evaluateLlmRubric(
+      assertion,
+      context.renderedPrompt,
+      response,
+      context.provider
+    );
+  }
+  return evaluateAssertion(assertion, response);
 }

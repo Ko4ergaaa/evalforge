@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { evaluateAssertion } from "./evaluators/assertions.js";
+import { evaluateAssertionAsync } from "./evaluators/assertions.js";
 import { createProvider, type LLMProvider } from "./providers/base.js";
 import { renderTemplate } from "./template.js";
 import type {
@@ -138,8 +138,10 @@ async function evaluateSingleCase(
       maxTokens: suite.provider.maxTokens,
     });
 
-    const assertions = evalCase.assertions.map((assertion) =>
-      evaluateAssertion(assertion, response)
+    const assertions = await Promise.all(
+      evalCase.assertions.map((assertion) =>
+        evaluateAssertionAsync(assertion, response, { renderedPrompt, provider })
+      )
     );
 
     const passed = assertions.every((a) => a.passed);
