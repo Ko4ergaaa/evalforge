@@ -42,19 +42,39 @@ describe("CLI integration", () => {
     const jsonReport = path.join(outDir, "report.json");
     const mdReport = path.join(outDir, "report.md");
     const htmlReport = path.join(outDir, "report.html");
+    const junitReport = path.join(outDir, "junit.xml");
 
-    const [jsonContent, mdContent, htmlContent] = await Promise.all([
+    const [jsonContent, mdContent, htmlContent, junitContent] = await Promise.all([
       readFile(jsonReport, "utf-8"),
       readFile(mdReport, "utf-8"),
       readFile(htmlReport, "utf-8"),
+      readFile(junitReport, "utf-8"),
     ]);
 
     expect(JSON.parse(jsonContent).summary.passedCases).toBe(2);
     expect(mdContent).toContain("starter-llm-eval");
     expect(htmlContent).toContain("starter-llm-eval");
+    expect(junitContent).toContain("<testsuites");
 
     const diffCode = await runCli(["diff", jsonReport, jsonReport]);
     expect(diffCode).toBe(0);
+
+    const benchDir = path.join(tmp, "bench");
+    const benchCode = await runCli([
+      "bench",
+      suitePath,
+      "--models",
+      "mock-fast,mock-smart",
+      "--format",
+      "all",
+      "--output-dir",
+      benchDir,
+    ]);
+    expect(benchCode).toBe(0);
+    const benchJson = JSON.parse(
+      await readFile(path.join(benchDir, "benchmark.json"), "utf-8")
+    );
+    expect(benchJson.models).toHaveLength(2);
   });
 
   it("returns non-zero exit code for missing arguments or unknown commands", async () => {

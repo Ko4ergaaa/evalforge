@@ -1,14 +1,14 @@
 # EvalForge
 
-[![CI](https://img.shields.io/badge/CI-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)](.github/workflows/ci.yml)
+[![CI](https://github.com/Ko4ergaaa/evalforge/actions/workflows/ci.yml/badge.svg)](https://github.com/Ko4ergaaa/evalforge/actions/workflows/ci.yml)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?logo=typescript&logoColor=white)](tsconfig.json)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-339933?logo=nodedotjs&logoColor=white)](package.json)
 [![Zero Runtime Deps](https://img.shields.io/badge/dependencies-0-success)](package.json)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**EvalForge** is a lightweight, zero-runtime-dependency TypeScript CLI and evaluation framework for LLM prompt engineering, regression testing, cost/latency telemetry, and CI/CD quality gating.
+**EvalForge** is a lightweight, zero-runtime-dependency TypeScript CLI and evaluation framework for LLM prompt engineering, multi-model matrix benchmarking, LLM-as-a-Judge grading, cost/latency telemetry, and CI/CD quality gating.
 
-Built for teams shipping AI features who want **deterministic prompt testing**, **p50/p95 latency & USD cost tracking**, **baseline regression diffs**, and **self-contained HTML / Markdown / JSON reports** without heavy Python/SaaS infrastructure.
+Built for teams shipping AI features who want **deterministic + LLM-rubric prompt testing**, **p50/p95 latency & USD cost tracking**, **multi-model benchmarks**, **baseline regression diffs**, and **self-contained HTML / Markdown / JUnit XML / Web Dashboard reports** without heavy Python or SaaS lock-in.
 
 ---
 
@@ -16,30 +16,34 @@ Built for teams shipping AI features who want **deterministic prompt testing**, 
 
 ```mermaid
 flowchart LR
-    Config["Eval Suite (.eval.json)"] --> Loader["Config Validator"]
-    Loader --> Runner["Concurrent Runner"]
+    Config["Eval Suite (.eval.json) + JSONL/CSV"] --> Loader["Schema & Config Validator"]
+    Loader --> Runner["Concurrent Runner / Matrix Bench"]
     Runner --> Template["Prompt Templater ({{var}})"]
     Template --> Provider{"Provider Adapter"}
     Provider -->|HTTPS| OpenAI["OpenAI / Compatible API"]
     Provider -->|HTTPS| Anthropic["Anthropic Messages API"]
+    Provider -->|HTTPS| Gemini["Google Gemini API"]
     Provider -->|Offline| Mock["Deterministic Mock Provider"]
-    OpenAI & Anthropic & Mock --> Metrics["Latency, Tokens & USD Cost"]
-    Metrics --> Assertions["Assertion Engine (10 Evaluators)"]
-    Assertions --> Report["EvalRunReport"]
+    OpenAI & Anthropic & Gemini & Mock --> Metrics["Latency, Tokens & USD Cost"]
+    Metrics --> Assertions["11 Evaluators (10 Deterministic + LLM-as-a-Judge)"]
+    Assertions --> Report["EvalRunReport / BenchmarkReport"]
     Report --> Diff["Baseline Regression Diff"]
-    Report --> Reporters["Console / JSON / Markdown / HTML"]
+    Report --> Reporters["Console / JSON / MD / HTML / JUnit XML"]
+    Report --> Dashboard["Local Web Dashboard (evalforge serve)"]
 ```
 
 ---
 
 ## Key Features
 
-- **Zero Runtime Dependencies**: Built purely on Node.js (`>=20`) native `fetch`, `parseArgs`, `crypto`, and `fs` — fast installs, tiny Docker image, minimal supply-chain surface.
-- **10 Built-In Assertions**: String matching, regex, JSON syntax & schema validation, token cosine similarity, word-count bounds, and latency/cost SLO budgets.
-- **Multi-Provider Support**: Works out of the box with **OpenAI**, **Anthropic**, any **OpenAI-compatible endpoint** (Ollama, vLLM, OpenRouter, Together), and a deterministic **Mock** provider for offline CI.
-- **Observability & Telemetry**: Tracks per-case and suite-wide `p50` / `p95` latency, prompt & completion tokens, estimated USD cost, and per-tag pass rates.
-- **Regression Gating for CI/CD**: Compare any run against a saved `baseline.json` (`--baseline` + `--fail-on-regression` or `evalforge diff`) and fail PR builds when quality drops.
-- **4 Report Formats**: ANSI terminal output, machine-readable JSON, PR-ready GitHub-flavored Markdown, and an interactive dark-mode HTML dashboard with search, tag filtering, and prompt/output inspection.
+- **Zero Runtime Dependencies**: Built purely on Node.js (`>=20`) native `fetch`, `node:http`, `parseArgs`, `crypto`, and `fs` — fast installs, tiny Docker image, minimal supply-chain surface.
+- **11 Built-In Assertions**: String matching, regex, JSON syntax & schema validation, token cosine similarity, word-count bounds, latency/cost SLO budgets, plus **`llm-rubric` (LLM-as-a-Judge)** grading.
+- **4 Provider Adapters**: **OpenAI** (including `o1`/`o3`/`o4` reasoning models & OpenAI-compatible Ollama/vLLM/OpenRouter endpoints), **Anthropic**, **Google Gemini**, and a deterministic **Mock** provider for offline CI.
+- **External Datasets (JSONL & CSV)**: Load hundreds of test rows from `.jsonl` or RFC-4180 `.csv` files with shared `defaultTags` and `defaultAssertions`.
+- **Multi-Model Matrix Benchmarking (`evalforge bench`)**: Compare models side-by-side on pass rate, score, `p50`/`p95` latency, and cost, with automatic winner highlights.
+- **Local Observability Web Dashboard (`evalforge serve`)**: Zero-dependency `node:http` UI to inspect run history, view case outputs, and compute live regression diffs.
+- **CI/CD Regression Gating & JUnit XML**: Compare against a saved `baseline.json` (`--baseline`, `--fail-on-regression`, `--score-tolerance`) and emit JUnit XML (`--format junit`) for GitHub Actions / GitLab / Jenkins.
+- **IDE JSON Schema**: Shipped [`evalforge.schema.json`](evalforge.schema.json) for instant autocomplete and validation in VS Code and JetBrains IDEs.
 
 ---
 
@@ -50,20 +54,28 @@ flowchart LR
 npm install
 npm run build
 
-# 2. Run the 8-case customer support demo (uses built-in mock provider, no API key needed)
+# 2. Run the 8-case customer support demo (Console, JSON, Markdown, HTML, JUnit XML)
 npm run demo
+
+# 3. Run the 6-case RAG multi-model benchmark demo (JSONL dataset + llm-rubric)
+npm run bench:demo
+
+# 4. Launch the interactive local web dashboard
+node dist/cli.js serve .evalforge-out
 ```
 
-This executes [`examples/support-agent.eval.json`](examples/support-agent.eval.json) and writes:
-- `.evalforge-out/report.json`
-- `.evalforge-out/report.md`
-- `.evalforge-out/report.html`
+Sample terminal output from `npm run demo`:
 
-You can also scaffold a new suite anywhere:
-
-```bash
-node dist/cli.js init my-suite.eval.json
-node dist/cli.js run my-suite.eval.json --format all
+```text
+EvalForge | customer-support-triage-agent v1.2.0
+Provider: mock/mock-fast | Run: 873271ff | Duration: 42ms
+------------------------------------------------------------------------------
+PASS  billing-duplicate-charge-json - Extracts structured JSON triage for duplicate billing
+      score=1.00  25.5ms  $0.000025
+...
+Summary: 8/8 passed (100.0%)  |  Avg Score: 1.00
+Latency: avg=20.6ms  p50=20.6ms  p95=25.6ms
+Usage:   tokens=696 (386 in / 310 out)  |  Est. Cost: $0.000244
 ```
 
 ---
@@ -72,10 +84,12 @@ node dist/cli.js run my-suite.eval.json --format all
 
 | Command | Description |
 | :--- | :--- |
-| `evalforge init [path]` | Generate a starter `evalforge.json` evaluation suite |
-| `evalforge run <config>` | Execute an evaluation suite and output reports |
+| `evalforge init [path]` | Generate a starter `evalforge.json` suite with `$schema` |
+| `evalforge run <config>` | Execute an evaluation suite and generate reports |
+| `evalforge bench <config>` | Benchmark multiple models side-by-side (`--models` or `suite.benchmarks`) |
 | `evalforge diff <baseline> <current>` | Compare two `report.json` files and detect regressions |
 | `evalforge list <config>` | List all test cases and tags in a suite |
+| `evalforge serve [dir]` | Start local HTTP observability dashboard (`http://127.0.0.1:4173`) |
 
 ### `run` Options
 
@@ -83,10 +97,11 @@ node dist/cli.js run my-suite.eval.json --format all
 | :--- | :--- | :--- |
 | `--tag <name>` | all | Filter cases by tag (repeatable) |
 | `--concurrency <n>` | `4` | Maximum parallel test cases |
-| `--format <fmt>` | `console` | `console`, `json`, `markdown`, `html`, or `all` |
+| `--format <fmt>` | `console` | `console`, `json`, `markdown`, `html`, `junit`, or `all` |
 | `--output-dir <dir>` | `.evalforge-out` | Directory for generated report files |
 | `--baseline <file>` | — | Compare current run against a baseline `report.json` |
-| `--fail-on-regression` | `false` | Exit with code `1` if any case regresses vs baseline |
+| `--score-tolerance <n>` | `0` | Max allowed score drop on passing cases before flagging regression |
+| `--fail-on-regression` | `false` | Exit with code `1` if any regression vs baseline is detected |
 
 ---
 
@@ -104,12 +119,13 @@ node dist/cli.js run my-suite.eval.json --format all
 | `word-count` | `min?`, `max?` | Enforces response length bounds |
 | `latency-ms` | `value` | Enforces max response latency SLO (ms) |
 | `cost-usd` | `value` | Enforces max estimated cost per call (USD) |
+| `llm-rubric` | `rubric`, `threshold?`, `judgeProvider?` | Grades candidate output on `0.0..1.0` using an LLM judge (default threshold `0.7`) |
 
 ---
 
 ## Provider Configuration
 
-### OpenAI
+### OpenAI / Compatible (Ollama, vLLM, OpenRouter)
 
 ```json
 {
@@ -131,47 +147,31 @@ node dist/cli.js run my-suite.eval.json --format all
 }
 ```
 
-### Local Models (Ollama / vLLM / OpenRouter)
+### Google Gemini
 
 ```json
 {
-  "type": "openai",
-  "model": "llama-3.3-70b",
-  "baseUrl": "http://localhost:11434/v1",
-  "apiKeyEnv": "OLLAMA_API_KEY"
-}
-```
-
-### Deterministic Mock (Offline & CI)
-
-```json
-{
-  "type": "mock",
-  "model": "mock-fast",
-  "simulatedLatencyMs": 15,
-  "responses": {
-    "refund policy": "You can request a full refund within 30 days."
-  }
+  "type": "gemini",
+  "model": "gemini-2.5-flash",
+  "apiKeyEnv": "GEMINI_API_KEY",
+  "temperature": 0
 }
 ```
 
 ---
 
-## CI/CD Regression Gating
+## GitHub Actions CI/CD Integration
 
-Run EvalForge in GitHub Actions and block merges when prompt edits break previously passing cases:
-
-```bash
-evalforge run evals/prod-agent.eval.json \
-  --baseline evals/baseline.report.json \
-  --format all \
-  --fail-on-regression
-```
-
-Or compare two saved runs directly:
-
-```bash
-evalforge diff baseline-report.json current-report.json
+```yaml
+- name: Run LLM Evaluations & Post PR Summary
+  env:
+    OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+  run: |
+    npx evalforge run evals/prod.eval.json \
+      --baseline evals/baseline.json \
+      --format all \
+      --fail-on-regression
+    cat .evalforge-out/report.md >> "$GITHUB_STEP_SUMMARY"
 ```
 
 ---
@@ -188,21 +188,25 @@ docker run --rm evalforge run examples/support-agent.eval.json --format console
 ## Programmatic API
 
 ```ts
-import { loadSuite, runSuite, compareRuns } from "evalforge";
+import { loadSuite, runSuite, runBenchmark, startDashboardServer } from "evalforge";
 
-const suite = await loadSuite("examples/support-agent.eval.json");
+const suite = await loadSuite("examples/rag-benchmark.eval.json");
 const report = await runSuite(suite, { concurrency: 4 });
+const matrix = await runBenchmark(suite, suite.benchmarks ?? [suite.provider]);
+
 console.log(`Pass rate: ${(report.summary.passRate * 100).toFixed(1)}%`);
+console.log(`Fastest model: ${matrix.winners.fastestP50}`);
 ```
 
 ---
 
 ## Roadmap
 
-- [ ] LLM-as-a-Judge evaluator (`llm-rubric`) using secondary grading models
+- [x] LLM-as-a-Judge evaluator (`llm-rubric`) using secondary grading models
+- [x] CSV / JSONL dataset loaders for large-scale evaluation suites
+- [x] Matrix benchmarking across multiple models in a single command (`evalforge bench`)
+- [x] Local web observability dashboard (`evalforge serve`) & JUnit XML CI reports
 - [ ] Streaming TTFT (Time-To-First-Token) telemetry for SSE endpoints
-- [ ] CSV / JSONL dataset loaders for large-scale evaluation suites
-- [ ] Matrix benchmarking across multiple models in a single command
 
 ---
 

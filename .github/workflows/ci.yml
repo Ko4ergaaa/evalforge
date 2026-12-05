@@ -35,15 +35,22 @@ jobs:
       - name: Run unit & integration tests
         run: npm test
 
-      - name: Run demo evaluation suite
+      - name: Run support-agent evaluation demo
         run: npm run demo
 
-      - name: Upload EvalForge demo reports
+      - name: Run RAG multi-model benchmark demo
+        run: npm run bench:demo
+
+      - name: Upload EvalForge demo & benchmark reports
         if: matrix.node-version == 22
         uses: actions/upload-artifact@v4
         with:
-          name: evalforge-demo-reports
+          name: evalforge-reports
           path: |
             .evalforge-out/report.json
             .evalforge-out/report.md
             .evalforge-out/report.html
+            .evalforge-out/junit.xml
+            .evalforge-out/bench/benchmark.json
+            .evalforge-out/bench/benchmark.md
+            .evalforge-out/bench/benchmark.html

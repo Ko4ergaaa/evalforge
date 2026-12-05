@@ -1,0 +1,57 @@
+{
+  "$schema": "../evalforge.schema.json",
+  "name": "rag-assistant-benchmark",
+  "version": "0.2.0",
+  "description": "Multi-model RAG Q&A evaluation suite loaded from an external JSONL dataset using deterministic + LLM-as-a-Judge assertions.",
+  "promptTemplate": "Topic: {{topic}}\nQuestion: {{question}}\n\nAnswer accurately using retrieved documentation.",
+  "provider": {
+    "label": "mock/fast",
+    "type": "mock",
+    "model": "mock-fast",
+    "simulatedLatencyMs": 12,
+    "responses": {
+      "access tokens last": "Access tokens expire after 15 minutes. Use your rotating refresh token at /oauth/token to obtain a new pair.",
+      "rate-limited": "Rate-limited requests return HTTP 429 with a Retry-After header indicating backoff seconds.",
+      "webhook signatures": "Verify the X-Signature header using HMAC-SHA256 over the raw request body with a timing-safe comparison.",
+      "audit logs retained": "Enterprise workspaces retain immutable audit logs for 365 days with S3 archival export available.",
+      "identity providers": "We support SAML 2.0 and OIDC SSO with Okta, Microsoft Entra ID, and Google Workspace.",
+      "export limits in JSON": "{\"answer\":\"Workspaces can export up to 100,000 rows per job.\",\"source\":\"docs/exports.md\",\"confidence\":0.96}"
+    }
+  },
+  "benchmarks": [
+    {
+      "label": "mock/mock-fast",
+      "type": "mock",
+      "model": "mock-fast",
+      "simulatedLatencyMs": 10,
+      "responses": {
+        "access tokens last": "Access tokens expire after 15 minutes. Use your rotating refresh token at /oauth/token to obtain a new pair.",
+        "rate-limited": "Rate-limited requests return HTTP 429 with a Retry-After header indicating backoff seconds.",
+        "webhook signatures": "Verify the X-Signature header using HMAC-SHA256 over the raw request body with a timing-safe comparison.",
+        "audit logs retained": "Enterprise workspaces retain immutable audit logs for 365 days with S3 archival export available.",
+        "identity providers": "We support SAML 2.0 and OIDC SSO with Okta, Microsoft Entra ID, and Google Workspace.",
+        "export limits in JSON": "{\"answer\":\"Workspaces can export up to 100,000 rows per job.\",\"source\":\"docs/exports.md\",\"confidence\":0.96}"
+      }
+    },
+    {
+      "label": "mock/mock-smart",
+      "type": "mock",
+      "model": "mock-smart",
+      "simulatedLatencyMs": 26,
+      "responses": {
+        "access tokens last": "Access tokens are valid for 15 minutes; exchange a single-use refresh token to renew sessions securely.",
+        "rate-limited": "Exceeding quota returns HTTP 429 Too Many Requests alongside Retry-After and X-RateLimit-Reset headers.",
+        "webhook signatures": "Compute an HMAC-SHA256 digest of the raw payload and validate it using crypto.timingSafeEqual.",
+        "audit logs retained": "Enterprise audit logs are retained for 365 days by default and can be streamed to SIEM destinations.",
+        "identity providers": "Enterprise SSO supports SAML 2.0 across Okta, Entra ID, OneLogin, and custom IdPs.",
+        "export limits in JSON": "{\"answer\":\"Bulk workspace exports support up to 100,000 records per request.\",\"source\":\"docs/exports.md\",\"confidence\":0.98}"
+      }
+    }
+  ],
+  "dataset": {
+    "path": "./datasets/rag-qa.jsonl",
+    "format": "jsonl",
+    "defaultTags": ["dataset"]
+  },
+  "cases": []
+}

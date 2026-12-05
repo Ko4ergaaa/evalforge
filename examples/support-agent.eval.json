@@ -1,4 +1,5 @@
 {
+  "$schema": "../evalforge.schema.json",
   "name": "customer-support-triage-agent",
   "version": "1.2.0",
   "description": "Evaluates a customer support triage assistant on policy accuracy, structured JSON extraction, safety guardrails, conciseness, and latency/cost budgets.",
