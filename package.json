@@ -1,15 +1,26 @@
 {
   "name": "evalforge",
-  "version": "0.1.0",
-  "description": "Lightweight, zero-dependency TypeScript CLI and framework for LLM prompt evaluation, regression testing, cost/latency telemetry, and reporting.",
+  "version": "0.2.0",
+  "description": "Lightweight, zero-dependency TypeScript CLI and framework for LLM prompt evaluation, matrix benchmarking, regression testing, cost/latency telemetry, and observability.",
   "type": "module",
   "license": "MIT",
+  "author": "Ko4ergaaa",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Ko4ergaaa/evalforge.git"
+  },
+  "homepage": "https://github.com/Ko4ergaaa/evalforge#readme",
+  "bugs": {
+    "url": "https://github.com/Ko4ergaaa/evalforge/issues"
+  },
   "keywords": [
     "llm",
     "evals",
     "evaluation",
     "observability",
     "prompt-engineering",
+    "benchmark",
+    "llm-as-a-judge",
     "cli",
     "regression-testing",
     "telemetry",
@@ -28,6 +39,7 @@
   },
   "files": [
     "dist",
+    "evalforge.schema.json",
     "README.md",
     "LICENSE"
   ],
@@ -39,7 +51,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "demo": "node dist/cli.js run examples/support-agent.eval.json --format all --output-dir .evalforge-out"
+    "prepublishOnly": "npm run typecheck && npm run build && npm test",
+    "demo": "node dist/cli.js run examples/support-agent.eval.json --format all --output-dir .evalforge-out",
+    "bench:demo": "node dist/cli.js bench examples/rag-benchmark.eval.json --format all --output-dir .evalforge-out/bench"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",

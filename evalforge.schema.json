@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Ko4ergaaa/evalforge/main/evalforge.schema.json",
+  "title": "EvalForge Evaluation Suite",
+  "description": "Configuration schema for EvalForge LLM evaluation and benchmarking suites.",
+  "type": "object",
+  "required": ["name", "provider"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "name": { "type": "string", "minLength": 1 },
+    "version": { "type": "string" },
+    "description": { "type": "string" },
+    "promptTemplate": { "type": "string" },
+    "provider": { "$ref": "#/$defs/providerConfig" },
+    "benchmarks": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/providerConfig" }
+    },
+    "dataset": {
+      "type": "object",
+      "required": ["path"],
+      "properties": {
+        "path": { "type": "string" },
+        "format": { "type": "string", "enum": ["jsonl", "csv"] },
+        "defaultTags": { "type": "array", "items": { "type": "string" } },
+        "defaultAssertions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/assertion" }
+        }
+      }
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "assertions"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "name": { "type": "string" },
+          "prompt": { "type": "string" },
+          "systemPrompt": { "type": "string" },
+          "tags": { "type": "array", "items": { "type": "string" } },
+          "variables": { "type": "object" },
+          "assertions": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "$ref": "#/$defs/assertion" }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "providerConfig": {
+      "type": "object",
+      "required": ["type", "model"],
+      "properties": {
+        "label": { "type": "string" },
+        "type": { "type": "string", "enum": ["openai", "anthropic", "gemini", "mock"] },
+        "model": { "type": "string", "minLength": 1 },
+        "baseUrl": { "type": "string" },
+        "apiKeyEnv": { "type": "string" },
+        "systemPrompt": { "type": "string" },
+        "temperature": { "type": "number", "minimum": 0, "maximum": 2 },
+        "maxTokens": { "type": "integer", "minimum": 1 },
+        "timeoutMs": { "type": "integer", "minimum": 1 },
+        "maxRetries": { "type": "integer", "minimum": 0 },
+        "simulatedLatencyMs": { "type": "number", "minimum": 0 },
+        "responses": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        }
+      }
+    },
+    "assertion": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "contains",
+            "not-contains",
+            "exact",
+            "regex",
+            "json-valid",
+            "json-schema",
+            "latency-ms",
+            "cost-usd",
+            "word-count",
+            "similarity",
+            "llm-rubric"
+          ]
+        },
+        "value": { "type": ["string", "number"] },
+        "caseSensitive": { "type": "boolean" },
+        "min": { "type": "number" },
+        "max": { "type": "number" },
+        "threshold": { "type": "number", "minimum": 0, "maximum": 1 },
+        "rubric": { "type": "string" },
+        "judgeProvider": { "$ref": "#/$defs/providerConfig" },
+        "schema": {
+          "type": "object",
+          "properties": {
+            "required": { "type": "array", "items": { "type": "string" } },
+            "properties": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string",
+                "enum": ["string", "number", "boolean", "object", "array", "null"]
+              }
+            }
+          }
+        },
+        "weight": { "type": "number", "minimum": 0 },
+        "description": { "type": "string" }
+      }
+    }
+  }
+}
