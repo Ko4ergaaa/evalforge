@@ -1,12 +1,14 @@
 /**
  * Supported LLM provider types.
  */
-export type ProviderType = "openai" | "anthropic" | "mock";
+export type ProviderType = "openai" | "anthropic" | "gemini" | "mock";
 
 /**
  * Configuration for the LLM provider used in an evaluation suite.
  */
 export interface ProviderConfig {
+  /** Optional display label for multi-model benchmarks (defaults to `<type>/<model>`). */
+  label?: string;
   /** Provider backend identifier. */
   type: ProviderType;
   /** Model identifier (e.g., "gpt-4o-mini", "claude-3-5-sonnet-latest", "mock-fast"). */
@@ -44,7 +46,8 @@ export type AssertionType =
   | "latency-ms"
   | "cost-usd"
   | "word-count"
-  | "similarity";
+  | "similarity"
+  | "llm-rubric";
 
 /**
  * Primitive JSON field types supported by the `json-schema` assertion.
@@ -79,6 +82,10 @@ export interface Assertion {
   threshold?: number;
   /** Schema definition for `json-schema` assertion. */
   schema?: SimpleJsonSchema;
+  /** Natural-language grading rubric for `llm-rubric` assertion. */
+  rubric?: string;
+  /** Optional dedicated judge provider configuration for `llm-rubric`. */
+  judgeProvider?: ProviderConfig;
   /** Optional weight for weighted score aggregation (default 1). */
   weight?: number;
   /** Optional human-readable description of what this assertion checks. */
@@ -106,6 +113,20 @@ export interface EvalCase {
 }
 
 /**
+ * External dataset source for loading test cases from JSONL or CSV files.
+ */
+export interface DatasetConfig {
+  /** Path to the dataset file (resolved relative to suite config file). */
+  path: string;
+  /** Explicit format override; inferred from file extension if omitted. */
+  format?: "jsonl" | "csv";
+  /** Default tags attached to each imported dataset case. */
+  defaultTags?: string[];
+  /** Default assertions attached to rows that do not define custom assertions. */
+  defaultAssertions?: Assertion[];
+}
+
+/**
  * Root evaluation suite definition loaded from a `.eval.json` / `evalforge.json` config.
  */
 export interface EvalSuite {
@@ -119,6 +140,10 @@ export interface EvalSuite {
   promptTemplate?: string;
   /** Provider configuration. */
   provider: ProviderConfig;
+  /** Optional external dataset configuration (JSONL / CSV). */
+  dataset?: DatasetConfig;
+  /** Optional list of provider configs for multi-model matrix benchmarking. */
+  benchmarks?: ProviderConfig[];
   /** List of test cases to execute. */
   cases: EvalCase[];
 }
@@ -253,4 +278,33 @@ export interface RegressionDiff {
   unchangedCount: number;
   addedIds: string[];
   removedIds: string[];
+}
+
+/**
+ * Single model entry inside a multi-model BenchmarkReport.
+ */
+export interface ModelBenchmarkEntry {
+  label: string;
+  provider: {
+    type: ProviderType;
+    model: string;
+  };
+  report: EvalRunReport;
+}
+
+/**
+ * Aggregated multi-model matrix benchmark report.
+ */
+export interface BenchmarkReport {
+  benchmarkId: string;
+  timestamp: string;
+  suiteName: string;
+  durationMs: number;
+  models: ModelBenchmarkEntry[];
+  winners: {
+    bestPassRate: string;
+    bestScore: string;
+    fastestP50: string;
+    lowestCost: string;
+  };
 }

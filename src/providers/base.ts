@@ -1,6 +1,7 @@
 import type { ProviderConfig, ProviderResponse } from "../types.js";
 import { OpenAIProvider } from "./openai.js";
 import { AnthropicProvider } from "./anthropic.js";
+import { GeminiProvider } from "./gemini.js";
 import { MockProvider } from "./mock.js";
 
 /**
@@ -73,6 +74,8 @@ export function createProvider(config: ProviderConfig): LLMProvider {
       return new OpenAIProvider(config);
     case "anthropic":
       return new AnthropicProvider(config);
+    case "gemini":
+      return new GeminiProvider(config);
     case "mock":
       return new MockProvider(config);
     default: {

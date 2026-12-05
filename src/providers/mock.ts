@@ -38,6 +38,17 @@ export class MockProvider implements LLMProvider {
   }
 
   private resolveOutput(prompt: string): string {
+    if (prompt.includes("EVALFORGE_JUDGE_RUBRIC")) {
+      const isEmpty = prompt.includes("--- CANDIDATE RESPONSE ---\n(empty)");
+      return JSON.stringify({
+        score: isEmpty ? 0.1 : 0.92,
+        passed: !isEmpty,
+        reason: isEmpty
+          ? "Candidate response was empty."
+          : "Response satisfies rubric criteria clearly and accurately.",
+      });
+    }
+
     const rules = this.config.responses;
     if (rules) {
       for (const [pattern, response] of Object.entries(rules)) {

@@ -47,12 +47,20 @@ export class OpenAIProvider implements LLMProvider {
     }
     messages.push({ role: "user", content: prompt });
 
-    const body = {
+    const isReasoningModel = /^o[134](?:-|$)/i.test(this.config.model);
+    const maxTokens = options?.maxTokens ?? this.config.maxTokens;
+    const body: Record<string, unknown> = {
       model: this.config.model,
       messages,
-      temperature: options?.temperature ?? this.config.temperature ?? 0,
-      max_tokens: options?.maxTokens ?? this.config.maxTokens,
     };
+    if (!isReasoningModel) {
+      body["temperature"] = options?.temperature ?? this.config.temperature ?? 0;
+      if (maxTokens !== undefined) {
+        body["max_tokens"] = maxTokens;
+      }
+    } else if (maxTokens !== undefined) {
+      body["max_completion_tokens"] = maxTokens;
+    }
 
     const headers: Record<string, string> = {
       "Content-Type": "application/json",

@@ -28,17 +28,21 @@ export const MODEL_PRICING: Record<string, ModelPricing> = {
 
 const DEFAULT_PRICING: ModelPricing = { inputPer1M: 1.0, outputPer1M: 3.0 };
 
+const SORTED_PRICING_ENTRIES = Object.entries(MODEL_PRICING).sort(
+  ([a], [b]) => b.length - a.length
+);
+
 /**
- * Looks up pricing for a model name using exact or prefix match.
+ * Looks up pricing for a model name using exact or longest-prefix match.
  */
 export function getModelPricing(model: string): ModelPricing {
-  const normalized = model.trim().toLowerCase();
+  const normalized = model.trim().toLowerCase().replace(/^models\//, "");
   const exact = MODEL_PRICING[normalized];
   if (exact) {
     return exact;
   }
 
-  for (const [key, pricing] of Object.entries(MODEL_PRICING)) {
+  for (const [key, pricing] of SORTED_PRICING_ENTRIES) {
     if (normalized.startsWith(key)) {
       return pricing;
     }
