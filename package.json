@@ -1,0 +1,49 @@
+{
+  "name": "evalforge",
+  "version": "0.1.0",
+  "description": "Lightweight, zero-dependency TypeScript CLI and framework for LLM prompt evaluation, regression testing, cost/latency telemetry, and reporting.",
+  "type": "module",
+  "license": "MIT",
+  "keywords": [
+    "llm",
+    "evals",
+    "evaluation",
+    "observability",
+    "prompt-engineering",
+    "cli",
+    "regression-testing",
+    "telemetry",
+    "ai-tools"
+  ],
+  "bin": {
+    "evalforge": "./dist/cli.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "demo": "node dist/cli.js run examples/support-agent.eval.json --format all --output-dir .evalforge-out"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

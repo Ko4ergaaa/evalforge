@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.evalforge-out/
+*.log
+.env
+.env.*
+coverage/
